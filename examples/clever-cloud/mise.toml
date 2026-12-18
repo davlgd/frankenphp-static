@@ -1,0 +1,8 @@
+[tools."github:davlgd/frankenphp-static"]
+version = "1.14.2-2"
+# Selects the PHP version: each release ships one binary per version
+asset_pattern = "frankenphp-*-php8.6.1-linux-x86_64-gnu"
+bin = "frankenphp"
+
+[tasks.run]
+run = "frankenphp run --config Caddyfile"

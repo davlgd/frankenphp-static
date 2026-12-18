@@ -22,10 +22,21 @@ On a Linux amd64 host with Docker: `scripts/build.sh 8.6.1`, the binary lands in
 ## Use
 
 ```console
-gh release download v1.14.2 -p '*php8.6.1*' -p SHA256SUMS
+gh release download v1.14.2-2 -p '*php8.6.1*' -p SHA256SUMS
 sha256sum --check --ignore-missing SHA256SUMS
 chmod +x frankenphp-*
 ./frankenphp-1.14.2-php8.6.1-linux-x86_64-gnu php-server --root public/
 ```
 
 PHP looks for CA certificates in `/etc/ssl/cert.pem` and `/etc/ssl/certs`. On RHEL 8 and derivatives, outgoing HTTPS fails until you set `SSL_CERT_FILE=/etc/pki/tls/certs/ca-bundle.crt`.
+
+## Deploy on Clever Cloud
+
+[`examples/clever-cloud`](examples/clever-cloud) runs on the [Linux runtime](https://www.clever.cloud/developers/doc/deploy/applications/linux/): mise installs the binary from the GitHub release, and its `run` task starts FrankenPHP on `$PORT`. Copy the folder to its own git repository, then:
+
+```console
+clever create --type linux my-frankenphp-app
+clever deploy
+```
+
+Change `asset_pattern` in `mise.toml` to select another PHP version.
