@@ -1,0 +1,119 @@
+name: Build
+
+run-name: Build ${{ inputs.tag || 'without release' }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release to create once every build passes, e.g. v1.14.2 or v1.14.2-2 (empty: build only)"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ inputs.tag || github.run_id }}
+
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      frankenphp: ${{ steps.versions.outputs.frankenphp }}
+      php: ${{ steps.versions.outputs.php }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Read versions and check the tag
+        id: versions
+        env:
+          TAG: ${{ inputs.tag }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          source versions.env
+          if [ -n "${TAG}" ]; then
+            [[ "${TAG}" =~ ^v${FRANKENPHP_VERSION//./\\.}(-[0-9]+)?$ ]] || { echo "::error::Tag ${TAG} does not match FrankenPHP ${FRANKENPHP_VERSION}"; exit 1; }
+            existing="$(gh api "repos/${GITHUB_REPOSITORY}/git/matching-refs/tags/${TAG}" --jq '.[].ref')"
+            if grep -qxF "refs/tags/${TAG}" <<<"${existing}"; then echo "::error::Tag ${TAG} already exists"; exit 1; fi
+          fi
+          {
+            echo "frankenphp=${FRANKENPHP_VERSION}"
+            echo "php=$(jq -cn --arg v "${PHP_VERSIONS}" '$v | split(" ")')"
+          } >>"${GITHUB_OUTPUT}"
+
+  build:
+    needs: prepare
+    name: PHP ${{ matrix.php }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ${{ fromJson(needs.prepare.outputs.php) }}
+    env:
+      PHP_VERSION: ${{ matrix.php }}
+      FRANKENPHP_VERSION: ${{ needs.prepare.outputs.frankenphp }}
+      BINARY: frankenphp-${{ needs.prepare.outputs.frankenphp }}-php${{ matrix.php }}-linux-x86_64-gnu
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/share/swift /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache
+          df -h /
+      - name: Build
+        run: scripts/build.sh "${PHP_VERSION}"
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - name: Upload build logs
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: logs-php${{ matrix.php }}
+          path: output/log
+          if-no-files-found: warn
+          retention-days: 3
+      - name: Test on the runner
+        run: scripts/test.sh "output/${BINARY}" "${FRANKENPHP_VERSION}" "${PHP_VERSION}" output/extensions.txt
+      - name: Test on glibc 2.28
+        run: |
+          docker run --rm -v "${PWD}:/src:ro" -w /src almalinux:8 \
+            scripts/test.sh "output/${BINARY}" "${FRANKENPHP_VERSION}" "${PHP_VERSION}" output/extensions.txt
+      - name: Upload the binary
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: binary-php${{ matrix.php }}
+          path: output/${{ env.BINARY }}
+          if-no-files-found: error
+          retention-days: 3
+
+  release:
+    if: inputs.tag != ''
+    needs: [prepare, build]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: binary-php*
+          path: dist
+          merge-multiple: true
+      - name: Create the release
+        working-directory: dist
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+          FRANKENPHP_VERSION: ${{ needs.prepare.outputs.frankenphp }}
+          PHP: ${{ join(fromJson(needs.prepare.outputs.php), ', ') }}
+        run: |
+          sha256sum frankenphp-* | tee SHA256SUMS
+          gh release create "${TAG}" frankenphp-* SHA256SUMS \
+            --repo "${GITHUB_REPOSITORY}" --target "${GITHUB_SHA}" \
+            --title "FrankenPHP ${FRANKENPHP_VERSION} (PHP ${PHP})" \
+            --notes "FrankenPHP ${FRANKENPHP_VERSION} for linux/amd64, with PHP ${PHP}. Mostly static: requires glibc 2.28 or later."
