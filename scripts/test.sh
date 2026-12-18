@@ -54,6 +54,13 @@ PHP
 [ -n "${extensions}" ] || fail "empty extension list"
 "${bin}" php-cli "${tmp}/cli.php" "${php_version}" "${extensions}" || fail "PHP check"
 
+cat >"${tmp}/ffi.php" <<'PHP'
+<?php
+exit(FFI::cdef('int abs(int);', 'libc.so.6')->abs(-42) === 42 ? 0 : 1);
+PHP
+"${bin}" php-cli "${tmp}/ffi.php" || fail "FFI call"
+echo "ok: FFI call"
+
 mkdir "${tmp}/www"
 cat >"${tmp}/www/index.php" <<'PHP'
 <?php

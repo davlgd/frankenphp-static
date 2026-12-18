@@ -35,6 +35,8 @@ jobs:
         run: |
           source versions.env
           if [ -n "${TAG}" ]; then
+            # GITHUB_TOKEN cannot tag a commit whose workflows differ from the default branch
+            [ "${GITHUB_REF}" = "refs/heads/main" ] || { echo "::error::Releases must be built from main"; exit 1; }
             [[ "${TAG}" =~ ^v${FRANKENPHP_VERSION//./\\.}(-[0-9]+)?$ ]] || { echo "::error::Tag ${TAG} does not match FrankenPHP ${FRANKENPHP_VERSION}"; exit 1; }
             existing="$(gh api "repos/${GITHUB_REPOSITORY}/git/matching-refs/tags/${TAG}" --jq '.[].ref')"
             if grep -qxF "refs/tags/${TAG}" <<<"${existing}"; then echo "::error::Tag ${TAG} already exists"; exit 1; fi
@@ -87,7 +89,9 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: binary-php${{ matrix.php }}
-          path: output/${{ env.BINARY }}
+          path: |
+            output/${{ env.BINARY }}
+            output/${{ env.BINARY }}.sources.json
           if-no-files-found: error
           retention-days: 3
 
@@ -116,4 +120,4 @@ jobs:
           gh release create "${TAG}" frankenphp-* SHA256SUMS \
             --repo "${GITHUB_REPOSITORY}" --target "${GITHUB_SHA}" \
             --title "FrankenPHP ${FRANKENPHP_VERSION} (PHP ${PHP})" \
-            --notes "FrankenPHP ${FRANKENPHP_VERSION} for linux/amd64, with PHP ${PHP}. Mostly static: requires glibc 2.28 or later."
+            --notes "FrankenPHP ${FRANKENPHP_VERSION} for linux/amd64, with PHP ${PHP}. Mostly static: requires glibc 2.28 or later and libgcc_s."
