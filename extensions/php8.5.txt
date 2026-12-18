@@ -1,0 +1,12 @@
+# name repository commit version
+amqp php-amqp/php-amqp 677fb3066483d74afd5598f7278a192fa391d07f 2.3.0
+apcu krakjoe/apcu 819fce90c469a5666b1706036cd66120af419f1f 5.1.28
+igbinary igbinary/igbinary edda7101adf583df047d028a154abf3bf04ced61 3.2.17RC1
+imagick Imagick/imagick 70087bab33eab913e99ac77d64d04d1a2fd0b7b0 3.8.1
+lz4 kjdev/php-ext-lz4 c88f2aa095a80b48dedceaeca5e3228dcca8a821 0.8.2
+memcached php-memcached-dev/php-memcached ce37962769fc7b25f9905c4b23fa53df92447a32 3.4.0
+msgpack msgpack/msgpack-php e0a661605ac03459909f66802bc83a3ba16cc9da 3.0.1
+redis phpredis/phpredis df4fab2de7fc327c54c94a13af2b9542e4fbd720 6.3.0
+xlswriter viest/php-ext-xlswriter c1d3ee19580e9ce73466038d381549bdf5f432c5 3.0.0
+xz codemasher/php-ext-xz 89c32bd6294f9b40b7afcad48124f3384b834931 1.2.2
+yaml php/pecl-file_formats-yaml c1f0d8ba5ef3884846261bbdb91c2ab0b07db44c 2.3.0

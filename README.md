@@ -2,11 +2,15 @@
 
 Builds [FrankenPHP](https://frankenphp.dev) for GNU/Linux amd64 from a pinned release, with one binary per PHP version. PHP, Caddy, the extensions and their libraries are linked statically; the host only needs glibc 2.28 or later and `libgcc_s`. It does not run on musl systems such as Alpine.
 
-The build reuses the upstream [`static-builder.Dockerfile`](https://github.com/php/frankenphp/blob/main/static-builder.Dockerfile) and `build-static.sh`, with the default extensions and Caddy modules. The only change is the source of the `amqp` extension: its official release instead of an abandoned fork branch.
+The build reuses the upstream [`static-builder.Dockerfile`](https://github.com/php/frankenphp/blob/main/static-builder.Dockerfile) and `build-static.sh`, with the default extensions and Caddy modules. The only change is the source of some PHP extensions, see below.
 
 ## Versions
 
-Everything pinned lives in [`versions.env`](versions.env): FrankenPHP (tag and commit), PHP, static-php-cli (version and checksum), the `amqp` extension and the builder image digest. The rest is resolved at build time: Go, xcaddy, the Caddy modules, the libraries and the PHP extensions, some of which come from development branches chosen upstream. Two builds are therefore not identical; each release ships a `.sources.json` per binary listing the sources static-php-cli used.
+Everything pinned lives in [`versions.env`](versions.env): FrankenPHP (tag and commit), PHP, static-php-cli (version and checksum) and the builder image digest.
+
+Upstream builds several PHP extensions from development branches. Here they are pinned to a commit in [`extensions/`](extensions), one list per PHP version: published releases wherever one builds, and for PHP 8.6 a fixed commit (`-dev`) for the extensions whose fixes are not released yet. When such a release comes out, update its line with the commit of the tag.
+
+The rest is resolved at build time: Go, xcaddy, the Caddy modules, the libraries and the other PHP extensions. Two builds are therefore not identical; each release ships a `.sources.json` per binary listing the sources static-php-cli used.
 
 ## Build and release
 

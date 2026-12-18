@@ -1,0 +1,13 @@
+# name repository commit version
+# "-dev": no published release builds with PHP 8.6 yet, pinned to a commit that does
+amqp php-amqp/php-amqp 677fb3066483d74afd5598f7278a192fa391d07f 2.3.0
+apcu krakjoe/apcu 5f76aa6322da038885e4eeb2b59f9708a4266206 5.1.29-dev
+igbinary igbinary/igbinary 938c05d3eb953663b20f4bcc7ca5b4cafb249b52 3.2.18-dev
+imagick Imagick/imagick 6e058f221ce6e51173608b99da6e47e45b621934 3.8.2-dev
+lz4 kjdev/php-ext-lz4 c88f2aa095a80b48dedceaeca5e3228dcca8a821 0.8.2
+memcached php-memcached-dev/php-memcached f9c47538335df2040a0c2fc2a838ca65e59084fa 3.4.1-dev
+msgpack msgpack/msgpack-php 4a6890850a9065f9a211951df4fc39c5a4c498ab 3.0.2-dev
+redis phpredis/phpredis a56db95f3b6add7180ae810f9d2aa1754b9f6426 6.4.0RC3
+xlswriter viest/php-ext-xlswriter 6d6a04dacfb552a66baef7b3f7cddda8962f6344 3.0.1-dev
+xz codemasher/php-ext-xz 89c32bd6294f9b40b7afcad48124f3384b834931 1.2.2
+yaml php/pecl-file_formats-yaml a77fb491dd4614290db8e56e87bd3b03b3e8fd01 2.3.1-dev

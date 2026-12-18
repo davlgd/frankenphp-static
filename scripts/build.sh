@@ -11,7 +11,7 @@ source "${root}/versions.env"
 src="${root}/work/frankenphp"
 out="${root}/output"
 rm -rf "${root}/work"
-mkdir -p "${root}/work/downloads" "${out}"
+mkdir -p "${root}/work/downloads" "${root}/work/extensions" "${out}"
 
 echo "::group::Fetch pinned sources"
 git clone --quiet --depth 1 --branch "v${FRANKENPHP_VERSION}" https://github.com/php/frankenphp.git "${src}"
@@ -21,13 +21,8 @@ if [ "${commit}" != "${FRANKENPHP_COMMIT}" ]; then
 	exit 1
 fi
 
-amqp="ext-amqp:v${AMQP_VERSION}:https://github.com/php-amqp/php-amqp.git"
-sed -i.orig "s|\"ext-amqp:[^\"]*\"|\"${amqp}\"|" "${src}/craft.yml"
-rm "${src}/craft.yml.orig"
-if ! grep -qF "\"${amqp}\"" "${src}/craft.yml"; then
-	echo "No ext-amqp source to replace in the upstream craft.yml" >&2
-	exit 1
-fi
+"${root}/scripts/pin-extensions.sh" "${root}/extensions/php${php_version%.*}.txt" \
+	"${src}/craft.yml" "${root}/work/extensions" /extensions
 
 # build-static.sh fetches a moving nightly unless dist/spc already exists
 archive="${root}/work/spc.tar.gz"
@@ -51,6 +46,7 @@ docker run --rm --platform linux/amd64 --ulimit nofile=8192:8192 \
 	-v "${out}:/output" \
 	-v "${root}/work/spc:/go/src/app/dist/spc:ro" \
 	-v "${root}/work/downloads:/go/src/app/dist/downloads" \
+	-v "${root}/work/extensions:/extensions:ro" \
 	-e OUTPUT_DIR=/output \
 	-e SPC_LOGS_DIR=/output/log \
 	-e "PHP_VERSION=${php_version}" \
